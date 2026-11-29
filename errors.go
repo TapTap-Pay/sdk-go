@@ -5,6 +5,8 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
+
+	commonv1 "github.com/TapTap-Pay/sdk-go/gen/taptap/common/v1"
 )
 
 // errorsAs is a thin wrapper so the rest of the package doesn't need
@@ -64,6 +66,25 @@ func codeOf(err error) connect.Code {
 		return 0
 	}
 	return connectErr.Code()
+}
+
+// ErrorInfo extracts the platform's structured ErrorInfo detail from a
+// Connect error, if present.
+func ErrorInfo(err error) (*commonv1.ErrorInfo, bool) {
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) {
+		return nil, false
+	}
+	for _, d := range connectErr.Details() {
+		val, verr := d.Value()
+		if verr != nil {
+			continue
+		}
+		if info, ok := val.(*commonv1.ErrorInfo); ok {
+			return info, true
+		}
+	}
+	return nil, false
 }
 
 // NewIdempotencyKey returns a fresh UUID v4 suitable for use as an

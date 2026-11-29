@@ -6,16 +6,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/invoices/invoicesv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/payins/payinsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/payment_links/payment_linksv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/payments/paymentsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/payouts/payoutsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/refunds/refundsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/transactions/transactionsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/transfers/transfersv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/wallets/walletsv1connect"
-	"github.com/TapTap-Pay/sdk-go/gen/v1/programmatic/webhooks/webhooksv1connect"
+	bankingconnect "github.com/TapTap-Pay/sdk-go/gen/taptap/banking/programmatic/v1/programmaticv1connect"
+	developerconnect "github.com/TapTap-Pay/sdk-go/gen/taptap/developer/programmatic/v1/programmaticv1connect"
+	invoicingconnect "github.com/TapTap-Pay/sdk-go/gen/taptap/invoicing/programmatic/v1/programmaticv1connect"
+	marketplaceconnect "github.com/TapTap-Pay/sdk-go/gen/taptap/marketplace/programmatic/v1/programmaticv1connect"
+	paymentconnect "github.com/TapTap-Pay/sdk-go/gen/taptap/payment/programmatic/v1/programmaticv1connect"
 )
 
 // Environment URLs. CI rewrites these from secrets at release time.
@@ -60,16 +55,18 @@ type Options struct {
 // Client is the entry point for the TapTap-Pay SDK. Construct one with
 // New; the per-service sub-clients are safe for concurrent use.
 type Client struct {
-	Invoices     invoicesv1connect.InvoicesServiceClient
-	PayIns       payinsv1connect.PayInsServiceClient
-	PaymentLinks payment_linksv1connect.PaymentLinksServiceClient
-	Payments     paymentsv1connect.PaymentsServiceClient
-	PayOuts      payoutsv1connect.PayOutsServiceClient
-	Refunds      refundsv1connect.RefundsServiceClient
-	Transactions transactionsv1connect.TransactionsServiceClient
-	Transfers    transfersv1connect.TransfersServiceClient
-	Wallets      walletsv1connect.WalletsServiceClient
-	Webhooks     webhooksv1connect.WebhooksServiceClient
+	Banking          bankingconnect.BankingServiceClient
+	CheckoutSessions paymentconnect.CheckoutSessionServiceClient
+	Customers        paymentconnect.CustomerServiceClient
+	InboundDocuments invoicingconnect.InboundDocumentServiceClient
+	Invoices         invoicingconnect.InvoiceServiceClient
+	PaymentLinks     paymentconnect.PaymentLinkServiceClient
+	Payments         paymentconnect.PaymentServiceClient
+	Refunds          paymentconnect.RefundServiceClient
+	Subvendors       marketplaceconnect.SubvendorServiceClient
+	Transactions     paymentconnect.TransactionServiceClient
+	Wallets          paymentconnect.WalletServiceClient
+	Webhooks         developerconnect.WebhookServiceClient
 }
 
 // New constructs a Client. APIKey is required; everything else is
@@ -113,15 +110,17 @@ func New(opts Options) *Client {
 	)
 
 	return &Client{
-		Invoices:     invoicesv1connect.NewInvoicesServiceClient(httpClient, baseURL, clientOpts),
-		PayIns:       payinsv1connect.NewPayInsServiceClient(httpClient, baseURL, clientOpts),
-		PaymentLinks: payment_linksv1connect.NewPaymentLinksServiceClient(httpClient, baseURL, clientOpts),
-		Payments:     paymentsv1connect.NewPaymentsServiceClient(httpClient, baseURL, clientOpts),
-		PayOuts:      payoutsv1connect.NewPayOutsServiceClient(httpClient, baseURL, clientOpts),
-		Refunds:      refundsv1connect.NewRefundsServiceClient(httpClient, baseURL, clientOpts),
-		Transactions: transactionsv1connect.NewTransactionsServiceClient(httpClient, baseURL, clientOpts),
-		Transfers:    transfersv1connect.NewTransfersServiceClient(httpClient, baseURL, clientOpts),
-		Wallets:      walletsv1connect.NewWalletsServiceClient(httpClient, baseURL, clientOpts),
-		Webhooks:     webhooksv1connect.NewWebhooksServiceClient(httpClient, baseURL, clientOpts),
+		Banking:          bankingconnect.NewBankingServiceClient(httpClient, baseURL, clientOpts),
+		CheckoutSessions: paymentconnect.NewCheckoutSessionServiceClient(httpClient, baseURL, clientOpts),
+		Customers:        paymentconnect.NewCustomerServiceClient(httpClient, baseURL, clientOpts),
+		InboundDocuments: invoicingconnect.NewInboundDocumentServiceClient(httpClient, baseURL, clientOpts),
+		Invoices:         invoicingconnect.NewInvoiceServiceClient(httpClient, baseURL, clientOpts),
+		PaymentLinks:     paymentconnect.NewPaymentLinkServiceClient(httpClient, baseURL, clientOpts),
+		Payments:         paymentconnect.NewPaymentServiceClient(httpClient, baseURL, clientOpts),
+		Refunds:          paymentconnect.NewRefundServiceClient(httpClient, baseURL, clientOpts),
+		Subvendors:       marketplaceconnect.NewSubvendorServiceClient(httpClient, baseURL, clientOpts),
+		Transactions:     paymentconnect.NewTransactionServiceClient(httpClient, baseURL, clientOpts),
+		Wallets:          paymentconnect.NewWalletServiceClient(httpClient, baseURL, clientOpts),
+		Webhooks:         developerconnect.NewWebhookServiceClient(httpClient, baseURL, clientOpts),
 	}
 }

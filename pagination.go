@@ -4,59 +4,60 @@ import (
 	"context"
 	"iter"
 
-	commonv1 "github.com/TapTap-Pay/sdk-go/gen/v1/common"
+	commonv1 "github.com/TapTap-Pay/sdk-go/gen/taptap/common/v1"
 )
 
 // Page is one chunk of items returned by a List endpoint, plus the
-// pagination metadata returned by the server. Used by Iter to expose
-// every page of a List call as a Go 1.23 range-over-func iterator.
+// cursor pagination response returned by the server. Used by Iter to
+// expose every page of a List call as a Go 1.23 range-over-func iterator.
 type Page[T any] struct {
 	Items []T
-	Meta  *commonv1.PaginatedResponseMeta
+	Page  *commonv1.PageResponse
 }
 
 // FetchPageFunc is the per-page callback the caller supplies to Iter.
-// It receives a 1-indexed page number and returns the items on that
-// page plus the server's pagination meta.
-type FetchPageFunc[T any] func(ctx context.Context, page int32) (items []T, meta *commonv1.PaginatedResponseMeta, err error)
+// It receives a cursor page token (empty string for the first page) and
+// returns the items on that page plus the server's pagination response.
+type FetchPageFunc[T any] func(ctx context.Context, pageToken string) (items []T, page *commonv1.PageResponse, err error)
 
 // Iter walks every page of a List endpoint, surfacing one Page at a
 // time. Use Items if you'd rather flatten to individual items.
 //
 // Example:
 //
-//	for page, err := range taptap.Iter(ctx, func(ctx context.Context, page int32) ([]*typesv1.PaymentLink, *commonv1.PaginatedResponseMeta, error) {
-//	    resp, err := client.PaymentLinks.ListPaymentLinks(ctx, connect.NewRequest(&payment_linksv1.ListPaymentLinksRequest{
-//	        Pagination: &commonv1.PaginationRequestData{Page: page, PageSize: 100},
+//	for page, err := range taptap.Iter(ctx, func(ctx context.Context, pageToken string) ([]*marketplacev1.Subvendor, *commonv1.PageResponse, error) {
+//	    resp, err := client.Subvendors.ListSubvendors(ctx, connect.NewRequest(&marketplacev1.ListSubvendorsRequest{
+//	        VendorId: vendorID,
+//	        Page:     &commonv1.PageRequest{PageToken: pageToken, PageSize: 50},
 //	    }))
 //	    if err != nil {
 //	        return nil, nil, err
 //	    }
-//	    return resp.Msg.Links, resp.Msg.Meta, nil
+//	    return resp.Msg.GetSubvendors(), resp.Msg.GetPage(), nil
 //	}) {
 //	    if err != nil {
 //	        return err
 //	    }
-//	    for _, link := range page.Items {
-//	        fmt.Println(link.Id)
+//	    for _, sv := range page.Items {
+//	        fmt.Println(sv.GetId())
 //	    }
 //	}
 func Iter[T any](ctx context.Context, fetch FetchPageFunc[T]) iter.Seq2[Page[T], error] {
 	return func(yield func(Page[T], error) bool) {
-		var page int32 = 1
+		pageToken := ""
 		for {
-			items, meta, err := fetch(ctx, page)
+			items, pageResp, err := fetch(ctx, pageToken)
 			if err != nil {
 				yield(Page[T]{}, err)
 				return
 			}
-			if !yield(Page[T]{Items: items, Meta: meta}, nil) {
+			if !yield(Page[T]{Items: items, Page: pageResp}, nil) {
 				return
 			}
-			if meta == nil || page >= meta.TotalPages {
+			if pageResp == nil || pageResp.GetNextPageToken() == "" {
 				return
 			}
-			page++
+			pageToken = pageResp.GetNextPageToken()
 		}
 	}
 }
